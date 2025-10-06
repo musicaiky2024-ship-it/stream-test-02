@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🎬 Stream Tester (Twitch + YouTube + Facebook)</title>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-[#0b0b0b] text-white flex flex-col items-center p-8">
+
+  <h1 class="text-3xl font-bold mb-2">🎥 Stream Tester</h1>
+  <p class="mb-6 text-gray-300 text-center">Selecciona una plataforma y pega la URL o el canal.</p>
+
+  <div class="flex flex-wrap gap-2 justify-center mb-4">
+    <select id="platform" class="p-2 rounded-xl bg-gray-800">
+      <option value="twitch">Twitch</option>
+      <option value="youtube">YouTube</option>
+      <option value="facebook">Facebook Live</option>
+      <option value="hls">HLS (.m3u8)</option>
+    </select>
+
+    <input id="urlInput" type="text" placeholder="ej: ibai / https://..." class="p-2 w-64 rounded-xl bg-gray-800 text-white placeholder-gray-500" />
+
+    <button id="playBtn" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-xl">
+      Reproducir
+    </button>
+  </div>
+
+  <div id="playerContainer" class="flex justify-center w-full"></div>
+
+  <script>
+    const playBtn = document.getElementById("playBtn");
+    const playerContainer = document.getElementById("playerContainer");
+
+    playBtn.addEventListener("click", () => {
+      const platform = document.getElementById("platform").value;
+      const url = document.getElementById("urlInput").value.trim();
+      playerContainer.innerHTML = "";
+
+      if (!url) {
+        alert("Por favor ingresa una URL o canal");
+        return;
+      }
+
+      const parent = window.location.hostname || "localhost";
+
+      if (platform === "twitch") {
+        const iframe = document.createElement("iframe");
+        iframe.src = `https://player.twitch.tv/?channel=${url}&parent=${parent}`;
+        iframe.allowFullscreen = true;
+        iframe.className = "w-[80vw] max-w-[960px] aspect-video rounded-2xl mt-6 border-0";
+        playerContainer.appendChild(iframe);
+      }
+
+      else if (platform === "youtube") {
+        let videoId = url;
+        const match = url.match(/v=([^&]+)/) || url.match(/youtu\.be\/([^?]+)/);
+        if (match) videoId = match[1];
+        const iframe = document.createElement("iframe");
+        iframe.src = `https://www.youtube.com/embed/${videoId}`;
+        iframe.allowFullscreen = true;
+        iframe.className = "w-[80vw] max-w-[960px] aspect-video rounded-2xl mt-6 border-0";
+        playerContainer.appendChild(iframe);
+      }
+
+      else if (platform === "facebook") {
+        // Puede usar URL completa o solo ID de vídeo
+        const encoded = encodeURIComponent(url);
+        const iframe = document.createElement("iframe");
+        iframe.src = `https://www.facebook.com/plugins/video.php?href=${encoded}&show_text=false&autoplay=true`;
+        iframe.allowFullscreen = true;
+        iframe.className = "w-[80vw] max-w-[960px] aspect-video rounded-2xl mt-6 border-0";
+        playerContainer.appendChild(iframe);
+      }
+
+      else if (platform === "hls") {
+        const video = document.createElement("video");
+        video.controls = true;
+        video.autoplay = true;
+        video.className = "w-[80vw] max-w-[960px] aspect-video rounded-2xl mt-6 bg-black";
+        playerContainer.appendChild(video);
+
+        if (Hls.isSupported()) {
+          const hls = new Hls();
+          hls.loadSource(url);
+          hls.attachMedia(video);
+        } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+          video.src = url;
+        } else {
+          playerContainer.innerHTML = "<p>Tu navegador no soporta HLS.</p>";
+        }
+      }
+    });
+  </script>
+</body>
+</html>
